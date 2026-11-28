@@ -2599,6 +2599,25 @@ TSharedPtr<FJsonObject> FBlueprintCommands::HandleListBlueprintNodes(const TShar
 				PinObj->SetArrayField(TEXT("connections"), ConnectionsArray);
 			}
 
+			// Literal values typed directly on an unconnected input pin (a connected input
+			// ignores its default). Same fields get_pin_value reports, so one listing call
+			// is enough to read e.g. a gameplay tag or a float set on a node.
+			if (Pin->Direction == EGPD_Input && Pin->LinkedTo.Num() == 0)
+			{
+				if (!Pin->DefaultValue.IsEmpty())
+				{
+					PinObj->SetStringField(TEXT("default_value"), Pin->DefaultValue);
+				}
+				if (Pin->DefaultObject)
+				{
+					PinObj->SetStringField(TEXT("default_object"), Pin->DefaultObject->GetPathName());
+				}
+				if (!Pin->DefaultTextValue.IsEmpty())
+				{
+					PinObj->SetStringField(TEXT("default_text"), Pin->DefaultTextValue.ToString());
+				}
+			}
+
 			PinsArray.Add(MakeShared<FJsonValueObject>(PinObj));
 		}
 		NodeObj->SetArrayField(TEXT("pins"), PinsArray);
