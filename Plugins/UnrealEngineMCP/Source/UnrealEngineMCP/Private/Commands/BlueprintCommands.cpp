@@ -2568,14 +2568,35 @@ TSharedPtr<FJsonObject> FBlueprintCommands::HandleListBlueprintNodes(const TShar
 				PinObj->SetStringField(TEXT("sub_type"), Pin->PinType.PinSubCategoryObject->GetName());
 			}
 
-			if (Pin->LinkedTo.Num() > 0 && Pin->LinkedTo[0])
+			// A pin can be linked to several pins (e.g. one output feeding many inputs).
+			// Report every link in "connections"; the first one is also kept in
+			// connected_to_node / connected_to_pin so existing clients keep working.
+			TArray<TSharedPtr<FJsonValue>> ConnectionsArray;
+			for (const UEdGraphPin* LinkedPin : Pin->LinkedTo)
 			{
-				UEdGraphNode* ConnectedNode = Pin->LinkedTo[0]->GetOwningNode();
-				if (ConnectedNode)
+				if (!LinkedPin)
 				{
-					PinObj->SetStringField(TEXT("connected_to_node"), ConnectedNode->NodeGuid.ToString());
-					PinObj->SetStringField(TEXT("connected_to_pin"), Pin->LinkedTo[0]->PinName.ToString());
+					continue;
 				}
+
+				const UEdGraphNode* ConnectedNode = LinkedPin->GetOwningNode();
+				if (!ConnectedNode)
+				{
+					continue;
+				}
+
+				TSharedPtr<FJsonObject> LinkObj = MakeShared<FJsonObject>();
+				LinkObj->SetStringField(TEXT("node_id"), ConnectedNode->NodeGuid.ToString());
+				LinkObj->SetStringField(TEXT("pin"), LinkedPin->PinName.ToString());
+				ConnectionsArray.Add(MakeShared<FJsonValueObject>(LinkObj));
+			}
+
+			if (ConnectionsArray.Num() > 0)
+			{
+				const TSharedPtr<FJsonObject>& FirstLink = ConnectionsArray[0]->AsObject();
+				PinObj->SetStringField(TEXT("connected_to_node"), FirstLink->GetStringField(TEXT("node_id")));
+				PinObj->SetStringField(TEXT("connected_to_pin"), FirstLink->GetStringField(TEXT("pin")));
+				PinObj->SetArrayField(TEXT("connections"), ConnectionsArray);
 			}
 
 			PinsArray.Add(MakeShared<FJsonValueObject>(PinObj));

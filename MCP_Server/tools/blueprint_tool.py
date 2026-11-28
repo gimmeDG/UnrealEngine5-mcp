@@ -804,7 +804,7 @@ def register_blueprint_tools(mcp: FastMCP):
         limit: int = 50,
         graph_name: Optional[str] = None
     ) -> Dict[str, Any]:
-        """List nodes in a Blueprint graph with optional filters. Returns node_id, pins with connection status."""
+        """List nodes in a Blueprint graph with optional filters. Returns node_id, pins with connection status. Connected pins list every link in `connections` (node_id + pin)."""
         params = {
             "blueprint_name": blueprint_name,
             "blueprint_path": blueprint_path,
